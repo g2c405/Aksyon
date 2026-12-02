@@ -8,10 +8,11 @@ from users.permissions import IsUser, IsAdmin
 from .models import DevicePushToken
 from .serializers import DevicePushTokenSerializer
 from rest_framework.views import APIView
+from core.pagination import StandardResultsSetPagination
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
     permission_classes = [IsUser]
-
+    pagination_class = StandardResultsSetPagination
     def get_queryset(self):
         return (
             Notification.objects
