@@ -1,3 +1,4 @@
+
 def get_barangay_halls():
     return [
         {
@@ -46,7 +47,7 @@ def get_barangay_halls():
             "longitude": 120.6266875,
         },
         {
-            "barangay": "Lourdes NorthWest",
+            "barangay": "Lourdes North West",
             "latitude": 15.1448125,
             "longitude": 120.5848125,
         },
@@ -76,7 +77,7 @@ def get_barangay_halls():
             "longitude": 120.6045625,
         },
         {
-            "barangay": "Marisol",
+            "barangay": "Ninoy Aquino (Marisol)",
             "latitude": 15.1509375,
             "longitude": 120.5990625,
         },
@@ -101,7 +102,7 @@ def get_barangay_halls():
             "longitude": 120.6076875,
         },
         {
-            "barangay": "Pulung Bulu",
+            "barangay": "Pulungbulu",
             "latitude": 15.1359375,
             "longitude": 120.5951875,
         },
@@ -131,27 +132,27 @@ def get_barangay_halls():
             "longitude": 120.5149375,
         },
         {
-            "barangay": "Santa Teresita",
+            "barangay": "Sta. Teresita",
             "latitude": 15.1501875,
             "longitude": 120.5856875,
         },
         {
-            "barangay": "Santa. Trinidad",
+            "barangay": "Sta. Trinidad",
             "latitude": 15.1418125,
             "longitude": 120.5819375,
         },
         {
-            "barangay": "Santo Cristo",
+            "barangay": "Sto. Cristo",
             "latitude": 15.1428125,
             "longitude": 120.5986875,
         },
         {
-            "barangay": "Santo Domingo",
+            "barangay": "Sto. Domingo",
             "latitude": 15.1275625,
             "longitude": 120.6006875,
         },
         {
-            "barangay": "Santo Rosario",
+            "barangay": "Sto. Rosario (Pob.)",
             "latitude": 15.1353125,
             "longitude": 120.5909375,
         },
@@ -161,7 +162,7 @@ def get_barangay_halls():
             "longitude": 120.6140625,
         },
         {
-            "barangay": "Virgen Delos Remedios",
+            "barangay": "Virgen delos Remedios",
             "latitude": 15.1495625,
             "longitude": 120.5928125,
         },
