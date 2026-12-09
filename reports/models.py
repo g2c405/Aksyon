@@ -18,6 +18,7 @@ class Report(models.Model):
     latitude = models.DecimalField(max_digits=9, decimal_places=6)
     longitude = models.DecimalField(max_digits=9, decimal_places=6)
     barangay = models.CharField(max_length=50, choices=Barangay.choices)
+    street = models.CharField(max_length=255, blank=True, default="")
     city = models.CharField(max_length=255, default='Angeles', editable=False)
     description = models.TextField(blank=True, max_length=200)
     media = models.CharField(max_length=255, blank=True)
