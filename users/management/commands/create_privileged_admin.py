@@ -18,7 +18,7 @@ class Command(BaseCommand):
             defaults={
                 "first_name": "System",
                 "last_name": "Administrator",
-                "email": "privileged.admin@example.com",
+                "email": "group2c405@gmail.com",
                 "contact_number": None,
                 "role": "privileged_admin",
                 "email_verified": True,
