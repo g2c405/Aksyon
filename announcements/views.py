@@ -19,10 +19,15 @@ from .serializers import (
 from .services.storage import create_signed_read_url, create_upload_url
 from .utils import get_media_type
 from notifications.models import Notification
-from notifications.templates import ANNOUNCEMENT_NOTIFICATION_TEMPLATE
+from notifications.templates import (
+    ANNOUNCEMENT_NOTIFICATION_TEMPLATE,
+    ANNOUNCEMENT_UPDATED_NOTIFICATION_TEMPLATE,
+    ANNOUNCEMENT_DELETED_NOTIFICATION_TEMPLATE,
+)
 from django.db import transaction
 from audit_logs.services import record_activity
 from core.pagination import StandardResultsSetPagination
+
 class AnnouncementListView(ListAPIView):
     permission_classes = [IsUser]
     serializer_class = AnnouncementListSerializer
@@ -160,6 +165,17 @@ class AnnouncementViewSet(ModelViewSet):
             changes=changes,
         )
 
+        users = User.objects.filter(
+            residential_barangay=announcement.barangay
+        )
+
+        for user in users:
+            create_notification(
+                user=user,
+                announcement=announcement,
+                **ANNOUNCEMENT_UPDATED_NOTIFICATION_TEMPLATE,
+            )
+
     @transaction.atomic
     def perform_destroy(self, instance):
         announcement_id = instance.id
@@ -176,6 +192,17 @@ class AnnouncementViewSet(ModelViewSet):
                 "barangay": instance.barangay,
             },
         )
+
+        users = User.objects.filter(
+            residential_barangay=instance.barangay
+        )
+
+        for user in users:
+            create_notification(
+                user=user,
+                announcement=instance,
+                **ANNOUNCEMENT_DELETED_NOTIFICATION_TEMPLATE,
+            )
 
         instance.delete()
 

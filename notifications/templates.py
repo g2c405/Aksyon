@@ -33,6 +33,23 @@ ANNOUNCEMENT_NOTIFICATION_TEMPLATE = {
     ),
 }
 
+ANNOUNCEMENT_UPDATED_NOTIFICATION_TEMPLATE = {
+    "notification_type": "admin_announcement",
+    "title": "Barangay announcement updated",
+    "message": (
+        "An announcement from your barangay has been updated. "
+        "Check the latest details."
+    ),
+}
+
+ANNOUNCEMENT_DELETED_NOTIFICATION_TEMPLATE = {
+    "notification_type": "admin_announcement",
+    "title": "Barangay announcement deleted",
+    "message": (
+        "An announcement from your barangay has been deleted."
+    ),
+}
+
 DISMISSAL_NOTIFICATION_TEMPLATES = {
     DismissalReason.PROFANITY: {
         "notification_type": "user_warning",
