@@ -92,6 +92,8 @@ class ReportViewSet(ModelViewSet):
         reports = Report.objects.filter(user=self.request.user)
 
         # Hide resolved reports older than 24 hours by default.
+        
+        # Hide resolved and dismissed reports older than 24 hours by default.
         if self.action == "list":
             include_archived = (
                 self.request.query_params.get("include_archived") == "true"
@@ -101,12 +103,22 @@ class ReportViewSet(ModelViewSet):
                 cutoff = timezone.now() - timedelta(hours=24)
 
                 reports = reports.filter(
-                    ~Q(status=Status.RESOLVED)
-                    | Q(
-                        status=Status.RESOLVED,
-                        resolved_at__gte=cutoff,
+                    (
+                        ~Q(status=Status.RESOLVED)
+                        | Q(
+                            status=Status.RESOLVED,
+                            resolved_at__gte=cutoff,
+                        )
+                    )
+                    & (
+                        ~Q(status=Status.DISMISSED)
+                        | Q(
+                            status=Status.DISMISSED,
+                            dismissed_at__gte=cutoff,
+                        )
                     )
                 )
+
 
         return reports.order_by("-created_at")
 
