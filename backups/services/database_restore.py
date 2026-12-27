@@ -4,14 +4,13 @@ import os
 import re
 import subprocess
 import tempfile
+import httpx
 
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from django.core.management import call_command
 from django.conf import settings
-
-from supabase import create_client
 
 from .database_backup import (
     BUCKET_NAME,
@@ -108,36 +107,91 @@ def restore_database_backup(filename):
         log_file.seek(max(0, size - limit))
         return log_file.read().decode("utf-8", errors="replace")
 
-    try:
-        supabase = create_client(
-            settings.SUPABASE_URL,
-            settings.SUPABASE_SECRET_KEY,
-        )
-
-        backup_data = supabase.storage.from_(
-            BUCKET_NAME
-        ).download(filename)
-
-    except Exception as exc:
-        logger.exception("Could not download the selected backup.")
-
-        raise RestoreError(
-            "Could not download the selected backup."
-        ) from exc
-
-    if not backup_data:
-        raise RestoreError("The selected backup is empty.")
-
-    if len(backup_data) > MAX_BACKUP_SIZE:
-        raise RestoreError(
-            "The selected backup exceeds the permitted size."
-        )
-
     with tempfile.TemporaryDirectory(
         prefix="aksyon-restore-"
     ) as temp_dir:
+
         dump_path = Path(temp_dir) / filename
-        dump_path.write_bytes(backup_data)
+
+        # Download the backup directly into a temporary file.
+        storage_url = (
+            f"{settings.SUPABASE_URL.rstrip('/')}"
+            f"/storage/v1/object/"
+            f"{quote(BUCKET_NAME, safe='')}/"
+            f"{quote(filename, safe='')}"
+        )
+
+        headers = {
+            "apikey": settings.SUPABASE_SECRET_KEY,
+            "Authorization": (
+                f"Bearer {settings.SUPABASE_SECRET_KEY}"
+            ),
+        }
+
+        downloaded_size = 0
+
+        try:
+            with httpx.stream(
+                "GET",
+                storage_url,
+                headers=headers,
+                timeout=httpx.Timeout(60.0, connect=15.0),
+            ) as response:
+
+                response.raise_for_status()
+
+                content_length = response.headers.get(
+                    "content-length"
+                )
+
+                if content_length:
+                    if int(content_length) > MAX_BACKUP_SIZE:
+                        raise RestoreError(
+                            "The selected backup exceeds "
+                            "the permitted size."
+                        )
+
+                with dump_path.open("wb") as backup_file:
+
+                    for chunk in response.iter_bytes(
+                        chunk_size=1024 * 1024
+                    ):
+                        if not chunk:
+                            continue
+
+                        downloaded_size += len(chunk)
+
+                        if downloaded_size > MAX_BACKUP_SIZE:
+                            raise RestoreError(
+                                "The selected backup exceeds "
+                                "the permitted size."
+                            )
+
+                        backup_file.write(chunk)
+
+        except RestoreError:
+            raise
+
+        except httpx.HTTPStatusError as exc:
+            logger.exception(
+                "Supabase rejected the backup download."
+            )
+
+            raise RestoreError(
+                "Could not download the selected backup."
+            ) from exc
+
+        except (httpx.RequestError, OSError, ValueError) as exc:
+            logger.exception(
+                "Could not download the selected backup."
+            )
+
+            raise RestoreError(
+                "Could not download the selected backup."
+            ) from exc
+
+        if downloaded_size == 0:
+            raise RestoreError("The selected backup is empty.")
 
         # Validate the archive before touching the database.
         try:
