@@ -101,6 +101,13 @@ def restore_database_backup(filename):
     config = get_database_connection()
     env = get_postgres_environment(config)
 
+    def get_log_tail(log_file, limit=4000):
+        log_file.seek(0, os.SEEK_END)
+        size = log_file.tell()
+
+        log_file.seek(max(0, size - limit))
+        return log_file.read().decode("utf-8", errors="replace")
+
     try:
         supabase = create_client(
             settings.SUPABASE_URL,
@@ -134,18 +141,29 @@ def restore_database_backup(filename):
 
         # Validate the archive before touching the database.
         try:
-            validation = subprocess.run(
-                [
-                    "pg_restore",
-                    "--list",
-                    str(dump_path),
-                ],
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
+            with tempfile.TemporaryFile() as error_log:
+                validation = subprocess.run(
+                    [
+                        "pg_restore",
+                        "--list",
+                        str(dump_path),
+                    ],
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=error_log,
+                    timeout=60,
+                    check=False,
+                )
+
+                if validation.returncode != 0:
+                    logger.error(
+                        "Backup validation failed: %s",
+                        get_log_tail(error_log),
+                    )
+
+                    raise RestoreError(
+                        "The selected backup failed archive validation."
+                    )
 
         except subprocess.TimeoutExpired as exc:
             raise RestoreError(
@@ -156,16 +174,6 @@ def restore_database_backup(filename):
             raise RestoreError(
                 "Could not validate the backup archive."
             ) from exc
-
-        if validation.returncode != 0:
-            logger.error(
-                "Backup validation failed: %s",
-                (validation.stderr or "No diagnostic output")[-2000:],
-            )
-
-            raise RestoreError(
-                "The selected backup failed archive validation."
-            )
 
         command = [
             "pg_restore",
@@ -185,14 +193,27 @@ def restore_database_backup(filename):
         ]
 
         try:
-            result = subprocess.run(
-                command,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=RESTORE_TIMEOUT,
-                check=False,
-            )
+            with tempfile.TemporaryFile() as error_log:
+                result = subprocess.run(
+                    command,
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=error_log,
+                    timeout=RESTORE_TIMEOUT,
+                    check=False,
+                )
+
+                if result.returncode != 0:
+                    logger.error(
+                        "Database restore failed with exit code %s: %s",
+                        result.returncode,
+                        get_log_tail(error_log),
+                    )
+
+                    raise RestoreError(
+                        "Database restoration failed. "
+                        "PostgreSQL rolled back the restore transaction."
+                    )
 
         except subprocess.TimeoutExpired as exc:
             raise RestoreError(
@@ -204,18 +225,6 @@ def restore_database_backup(filename):
             raise RestoreError(
                 "Could not run pg_restore."
             ) from exc
-
-        if result.returncode != 0:
-            logger.error(
-                "Database restore failed with exit code %s: %s",
-                result.returncode,
-                (result.stderr or "No diagnostic output")[-4000:],
-            )
-
-            raise RestoreError(
-                "Database restoration failed. "
-                "PostgreSQL rolled back the restore transaction."
-            )
 
     # This command is deliberately outside the pg_restore transaction.
     # It resets the built-in privileged admin password from environment
