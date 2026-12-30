@@ -449,7 +449,7 @@ class VerifyPasswordResetOTPView(APIView):
         )
 
 class ChangePasswordView(APIView):
-    permission_classes = [IsUser | IsAdmin]
+    permission_classes = [IsUser | IsAdmin | IsPrivilegedAdmin]
 
     def post(self, request):
         serializer = ChangePasswordSerializer(
